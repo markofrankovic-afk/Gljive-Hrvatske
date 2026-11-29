@@ -1,5 +1,5 @@
 {
- "model": "gh-efficientnet_b2.ra_in1k-v6",
+ "model": "gh-efficientnet_b2.ra_in1k-v7",
  "input_size": [
   3,
   288,
@@ -17,12 +17,14 @@
  ],
  "crop_pct": 1.0,
  "interpolation": "bicubic",
- "num_classes": 601,
- "verzija": 6,
+ "num_classes": 632,
+ "verzija": 7,
  "vlastiti": true,
  "licencija": "Vlastiti model Gljiva Hrvatske. Osnova: timm efficientnet_b2.ra_in1k (Apache 2.0). Fotografije: iNaturalist i Wikimedia Commons, CC0, javno dobro i CC BY (autori u zasluge.csv).",
- "top1_provjera": 0.7884,
- "top3_provjera": 0.9059,
+ "top1_provjera": 0.7866,
+ "top3_provjera": 0.9064,
+ "kal_T": 0.8,
+ "ostalo": "Ostale gljive",
  "parts": [
   "model.onnx.000",
   "model.onnx.001",
@@ -31,6 +33,6 @@
  "part_sizes": [
   12000000,
   12000000,
-  10140103
+  10314819
  ]
 }
