@@ -444,7 +444,7 @@ form.log .full{grid-column:1/-1}
     </div>
 
     <h2>Trovanje gljivama</h2>
-    <button type="button" class="btn" style="background:var(--dead-bg);color:var(--dead)" onclick="sosOpen()">🆘 Pojeo sam nepoznatu gljivu: što sad?</button>
+    <button type="button" class="btn" style="background:var(--dead-bg);color:var(--dead)" onclick="sosOpen()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/></svg> <span>Pojeo sam nepoznatu gljivu: što sad?</span></button>
     <p>Vrijeme od obroka do prvih simptoma najvažniji je podatak.</p>
     <div class="latency">
       <div class="lat-short"><span class="eyebrow">Unutar 6 sati</span><strong>Uglavnom probavne smetnje</strong><span class="small" style="color:inherit">Mučnina, povraćanje, proljev. Ipak se javi liječniku.</span></div>
@@ -2419,7 +2419,7 @@ function zasluge(){
 }
 setTimeout(()=>{if($("#sheet").hidden)whatsNew(false)},1200);
 /* ================= Samo u mobilnoj verziji (PWA) ================= */
-const APP_VERSION="v3.6.6";
+const APP_VERSION="v3.6.7";
 
 /* ---------- 1. Indeks sezone po regijama (Open-Meteo, bez ključa) ---------- */
 /* Mjerne točke: [ključ regije, naziv, lat, lon]; regija može imati više točaka */
@@ -2878,10 +2878,17 @@ const PAIRS=[
  {a:["stoglava-srastenica"],b:["x-tricholoma-ustale"],k:"pp_ust",q:"Kako rastu i kakvi su listići?",oa:"U gustom busenu, stručci srastaju u dnu; listići bjelkasti do sivkasti",ob:"Pojedinačno ili u skupini, ne srastaju; listići s hrđavosmeđim mrljama, okus gorak"},
  {a:["x-hypholoma-capnoides"],b:["galerina"],k:"pp_hypgal",q:"Ima li stručak prsten i kakvi su listići? Ostavi klobuk na papiru 2–3 sata za otisak spora.",oa:"Bez pravog prstena; listići sivkasti do sivoljubičasti, otisak spora ljubičastosmeđ",ob:"Tanak prsten na stručku; listići i otisak spora hrđavosmeđi"},
  {a:["vukovo-meso"],b:["mekana-rupicarka"],k:"pp_fis",q:"Kakvo je meso kad ga prerežeš?",oa:"Sočno, crveno i prošarano kao sirovo meso, pušta crvenkast sok; raste na hrastu ili kestenu",ob:"Mekano i suho, cimetasto narančasto, bez soka"},
+ {a:["barsunasta-panjevcica"],b:["galerina"],k:"pp_flam",q:"Kakav je stručak i otisak spora? Ostavi klobuk na papiru 2–3 sata.",oa:"Stručak baršunast, prema dnu tamnosmeđ do crn, bez prstena; otisak spora bijel",ob:"Stručak svjetliji, vlaknast, s tankim prstenom ili tragom prstena; otisak spora hrđavosmeđ"},
  {a:["x-hypholoma-capnoides"],b:["sumporaca"],k:"pp_hyp",q:"Kakvi su listići i okus? Okusi mrvicu klobuka i ispljuni.",oa:"Listići sivkasti do sivoljubičasti, okus blag; raste na panjevima četinjača",ob:"Listići sumpornožuti do zelenkasti, okus jako gorak"}
 ];
 const PAIRQ=Object.fromEntries(PAIRS.filter(p=>p.q).map(p=>[p.k,p]));
 function pairSide(p,id){return p.a.includes(id)?"a":p.b.includes(id)?"b":null}
+/* opasni par bez odgovora: vodeća vrsta je jestiva, a otrovni dvojnik iz para ima barem PAIR_P vjerojatnosti modela */
+const PAIR_P=0.005;
+function pairRisk(){const b=LR&&LR.cands&&LR.cands[0];if(!b||!["jestiva","uvjetno"].includes(b.s.st))return null;
+  for(const p of PAIRS){const sd=pairSide(p,b.s.id);if(!sd)continue;const v=LR.qa[p.k]!==undefined?LR.qa[p.k]:ans[p.k];if(v!==undefined&&v!=="?")continue;
+    const other=sd==="a"?p.b:p.a;if(LR.cands.some(c=>other.includes(c.s.id)&&["otrovna","smrtno"].includes(c.s.st)&&c.p>=PAIR_P))return p}
+  return null}
 
 /* Srodne vrste koje model teško razlikuje : dijele vjerojatnost, a pitanja ih razdvajaju */
 const GROUPS=[["vrganj","borov-vrganj","ljetni-vrganj","crni-vrganj"],["rujnica","smrekova-rujnica","krvna-rujnica","polukrvna-rujnica","lazna-rujnica"],
@@ -3003,6 +3010,8 @@ function pickQuestions(){
     if(p.q){if(LR.qa[p.k]===undefined)qs.unshift({k:p.k,H:100,opts:["a","b"]})}
     else if(ans[p.k]===undefined&&LR.qa[p.k]===undefined){const i=qs.findIndex(q=>q.k===p.k);const q=i>=0?qs.splice(i,1)[0]:null;if(q)qs.unshift(Object.assign(q,{H:100}))}
   }
+  const pr=pairRisk();
+  if(pr){const i=qs.findIndex(q=>q.k===pr.k);if(i>0)qs.unshift(qs.splice(i,1)[0]);else if(i<0){if(pr.q)qs.unshift({k:pr.k,H:100,opts:["a","b"]});else if(ans[pr.k]===undefined){const o=[...new Set(LR.cands.map(c=>c.s[pr.k]).filter(v=>v!==undefined).flat())];if(o.length>1)qs.unshift({k:pr.k,H:100,opts:o})}}}
   return qs.slice(0,3);
 }
 const QTEXT={ok:"Samo kod krasnica i mliječnica: odlomi mali komadić klobuka, dotakni ga vrhom jezika i odmah ispljuni (nemoj gutati). Kakav je okus?",spore:"Odreži klobuk i ostavi ga listićima prema dolje na bijelom papiru nekoliko sati. Koje je boje otisak spora?",mi:"Prelomi klobuk i pomiriši meso. Kako miriše?",rm:"Pomiče li se prsten gore-dolje po stručku? Lagano ga gurni prstom.",ml:"Prereži gljivu. Kakvo mlijeko curi? Pričekaj par minuta.",tr:"Uz koje drveće raste?",hy:"Što je ispod klobuka?",volva:"Ima li pri dnu stručka vrećicu (vulvu)? Iskopaj gljivu cijelu.",ring:"Ima li prsten na stručku?",sub:"Na čemu raste?",mc:"Što se dogodi s mesom kad je prerežeš?",bk:"Koje je boje klobuk?"};
@@ -3022,6 +3031,7 @@ function nextStep(top,danger,qs){
   const aman=gs.includes("amanita")||danger.some(c=>genusOf(c.s.lat)==="amanita");
   if(aman){if(!has(2))return {html:slotBtn(2,'Iskopaj gljivu cijelu (ne odreži je) i slikaj dno stručka: ima li vrećicu (vulvu)? To je najvažniji znak pupavki.','Slikaj dno stručka')};
     const q=qs.find(q=>q.k==="volva");if(q)return {q}}
+  {const pr=pairRisk(),q=pr&&qs.find(q=>q.k===pr.k);if(q)return {q}}
   if(!has(1))return {html:slotBtn(1,'Dodaj fotografiju odozdo: listići, cjevčice ili bodlje najbolje razlikuju slične vrste.','Slikaj odozdo')};
   if(best.s.hy==="cjevcice"&&!has(2))return {html:slotBtn(2,'Prereži gljivu uzdužno, pričekaj minutu pa slikaj prerez: mijenja li meso boju (plavi, crveni)?','Slikaj prerez')};
   if(g==="russula"||g==="lactarius"){const q=qs.find(q=>q.k==="ml"||q.k==="ok");if(q)return {q}}
@@ -3036,7 +3046,7 @@ const simLabel=r=>r>=0.6?"visoka":r>=0.3?"srednja":"niska";
 function lmDecide(){
   if(!LR||!LR.dec)return null;const D=LR;LR=D.dec;LR.qa=D.qa;
   try{applyAnswers();const b=LR.cands[0],s=LR.cands[1];
-    return {u:!b||LR.maxp<0.4||b.rel<0.35||(s&&s.rel>=0.6*b.rel),id:b?b.s.id:null,maxp:LR.maxp,rel:b?b.rel:0,rel2:s?s.rel:0}}
+    return {u:!b||LR.maxp<0.4||b.rel<0.35||(s&&s.rel>=0.6*b.rel)||!!pairRisk(),id:b?b.s.id:null,maxp:LR.maxp,rel:b?b.rel:0,rel2:s?s.rel:0}}
   finally{LR=D}
 }
 function renderLocal(){
@@ -3047,7 +3057,7 @@ function renderLocal(){
   /* nesigurno: model nema jasan vodeći prijedlog ili su prva dva blizu */
   const second=LR.cands[1];
   const DEC=lmDecide();
-  const unsure=DEC?(DEC.u||!best||DEC.id!==best.s.id):(!best||LR.maxp<0.4||best.rel<0.35||(second&&second.rel>=0.6*best.rel));
+  const unsure=DEC?(DEC.u||!best||DEC.id!==best.s.id):(!best||LR.maxp<0.4||best.rel<0.35||(second&&second.rel>=0.6*best.rel)||!!pairRisk());
   /* rod umjesto vrste: kad vodeće vrste dijele rod, a nijedna nije jasno ispred */
   let rodTxt="";
   if(unsure&&best){const g=genusOf(best.s.lat),same=top.filter(c=>genusOf(c.s.lat)===g);const gm=same.reduce((a,c)=>a+c.rel,0);
