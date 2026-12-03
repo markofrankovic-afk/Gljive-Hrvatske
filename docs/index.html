@@ -354,7 +354,7 @@ form.log .full{grid-column:1/-1}
       <div class="list" id="keyList"></div>
     </div>
 
-    <div class="panel" id="lmPanel"><h2>3. Prepoznaj sa slike</h2><p class="small">Besplatno i bez računa. Model prepoznaje 601 vrstu iz atlasa. Preuzme se jednom (oko 34 MB), nakon toga radi i bez interneta, u šumi.</p><div class="note" id="lmHint" hidden><span>Imaš samo jednu fotografiju. Dodaj donju stranu: s dvije fotografije sigurne greške su upola rjeđe.</span> <button type="button" class="btn ghost small" id="lmHintBtn">Slikaj odozdo</button></div><div><button class="btn" id="lmRun">Prepoznaj gljivu</button></div><p class="small" id="lmStatus"></p><div id="lmOut" style="display:flex;flex-direction:column;gap:10px"></div></div>
+    <div class="panel" id="lmPanel"><h2>3. Prepoznaj sa slike</h2><p class="small">Besplatno i bez računa. Model prepoznaje 631 vrstu iz atlasa. Preuzme se jednom (oko 55 MB), nakon toga radi i bez interneta, u šumi.</p><div class="note" id="lmHint" hidden><span>Imaš samo jednu fotografiju. Dodaj donju stranu: s dvije fotografije sigurne greške su upola rjeđe.</span> <button type="button" class="btn ghost small" id="lmHintBtn">Slikaj odozdo</button></div><div><button class="btn" id="lmRun">Prepoznaj gljivu</button></div><p class="small" id="lmStatus"></p><div id="lmOut" style="display:flex;flex-direction:column;gap:10px"></div></div>
     <div class="panel" id="aiPanel" hidden>
       <h2>3. Analiza slike</h2>
       <div id="aiUnavailable" class="note" hidden>Analiza slike trenutno nije dostupna.</div>
@@ -2399,7 +2399,7 @@ function whatsNew(force){
   if(!force&&!store.get("gh-accept",null)){firstRun();return}
   if(!force&&store.get("gh-seen-ver",null)===WHATSNEW_VER)return;
   lastFocus=document.activeElement;Q=null;$("#scrim").hidden=false;$("#sheet").hidden=false;
-  const L=[["📷","Prave fotografije za 900 vrsta","atlas sada ima fotografiju za gotovo svaku vrstu, uz ime autora i licencu"],["🎯","Raznolikiji kviz","stotine vrsta i parova zamjena, bez ponavljanja iz runde u rundu"],["🍳","Puni recepti","42 recepta za 20 najčešćih gljiva, s čišćenjem, čuvanjem i sigurnosnim napomenama"],["🧠","Vlastiti model za prepoznavanje","601 vrsta, učen na 155.000 fotografija; radi na mobitelu i bez interneta"],["❓","Pametnija pitanja","kod krasnica i mliječnica pita za okus, boju mlijeka i otisak spora"],["⚠️","Potreban oprez","jestive vrste koje imaju otrovnog dvojnika posebno su označene"],["📍","Moja mjesta","spremi parkirališta i mjesta s gljivama, preimenuj ih, podijeli ili pogledaj na karti"],["🧭","Kompas na iPhoneu","uključuje se jednim dodirom; upute kako trajno dopustiti lokaciju"],["🌓","Svijetla ili tamna tema","novi gumb gore: automatski prema mobitelu, uvijek svijetla ili uvijek tamna"],["🙏","Zasluge","popis autora fotografija na kojima je model učio, u podnožju aplikacije"]];
+  const L=[["📷","Prave fotografije za 900 vrsta","atlas sada ima fotografiju za gotovo svaku vrstu, uz ime autora i licencu"],["🎯","Raznolikiji kviz","stotine vrsta i parova zamjena, bez ponavljanja iz runde u rundu"],["🍳","Puni recepti","42 recepta za 20 najčešćih gljiva, s čišćenjem, čuvanjem i sigurnosnim napomenama"],["🧠","Vlastiti model za prepoznavanje","631 vrsta, učen na 252.000 fotografija; radi na mobitelu i bez interneta"],["❓","Pametnija pitanja","kod krasnica i mliječnica pita za okus, boju mlijeka i otisak spora"],["⚠️","Potreban oprez","jestive vrste koje imaju otrovnog dvojnika posebno su označene"],["📍","Moja mjesta","spremi parkirališta i mjesta s gljivama, preimenuj ih, podijeli ili pogledaj na karti"],["🧭","Kompas na iPhoneu","uključuje se jednim dodirom; upute kako trajno dopustiti lokaciju"],["🌓","Svijetla ili tamna tema","novi gumb gore: automatski prema mobitelu, uvijek svijetla ili uvijek tamna"],["🙏","Zasluge","popis autora fotografija na kojima je model učio, u podnožju aplikacije"]];
   $("#sheet").innerHTML='<div class="sheet-bar"><span class="eyebrow">Gljive Hrvatske 3.2</span><span class="grab"></span><button class="close" id="closeSheet" aria-label="Zatvori">×</button></div><div class="d-sec" style="border-top:0"><h2 id="dName">Što je novo 🍄</h2><ul class="keyf">'+L.map(x=>'<li><strong>'+x[0]+' '+x[1]+'</strong><br><span class="small">'+x[2]+'</span></li>').join("")+'</ul><button type="button" class="btn" onclick="closeSheet()">Kreni</button></div>';
   store.set("gh-seen-ver",WHATSNEW_VER);
 }
@@ -2701,7 +2701,7 @@ document.addEventListener("click",e=>{
 
 const LMCFG={base:"model/",ortScript:"vendor/ort/ort.wasm.min.js",mjsBase:"vendor/ort/",wasm:"vendor/ort/ort-wasm-simd-threaded.wasm",server:true};
 /* ================= Prepoznavanje na uređaju (besplatno, radi bez interneta) =================
-   Model: vlastiti model Gljiva Hrvatske (EfficientNet-B2, 601 vrsta iz atlasa), učen na fotografijama
+   Model: vlastiti model Gljiva Hrvatske (EfficientNet-B2, 631 vrsta iz atlasa), učen na fotografijama
    s iNaturalista i Wikimedia Commonsa pod licencama CC0, CC BY i javno dobro; bilježnica za treniranje: trening/GljiveHrvatske_model.ipynb.
    Datoteke: model/model.onnx, model/labels.json (indeks -> latinski naziv), model/meta.json (ulaz i normalizacija). */
 
@@ -3096,7 +3096,7 @@ function renderLocal(){
   if(LR.outRel>=0.1&&LR.outRel<0.4)h+='<p class="small">'+Math.round(LR.outRel*100)+(LM.meta&&LM.meta.vlastiti?' % vjerojatnosti otpada na druge, manje slične vrste.':' % vjerojatnosti otpada na vrste kojih nema u atlasu.')+'</p>';
   if(LR.others.some(o=>o.rel>=0.005))h+='<details'+(LR.outRel>=0.2?' open':'')+'><summary class="small">Vrste kojih nema u atlasu</summary><ul class="small">'+LR.others.filter(o=>o.rel>=0.005).slice(0,5).map(o=>'<li>'+(isOst(o)?'Vrste koje model ne poznaje':'<span class="lat">'+esc(o.lat)+'</span>')+' · '+Math.round(o.rel*100)+' %</li>').join("")+'</ul></details>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap">'+(best&&!unsure?'<button class="btn ghost small" id="lmLog" data-sp="'+best.s.id+'">Zapiši u dnevnik</button>':'')+'</div>';
-  h+='<p class="small">Vlastiti model Gljiva Hrvatske, učen na oko 155.000 fotografija s iNaturalista i Wikimedia Commonsa za 601 vrstu iz atlasa. Rijetke vrste bez dovoljno fotografija ne zna; za njih koristi ključ. <a href="#" onclick="zasluge();return false">Zasluge</a></p>';
+  h+='<p class="small">Vlastiti model Gljiva Hrvatske, učen na oko 252.000 fotografija s iNaturalista i Wikimedia Commonsa za 631 vrstu iz atlasa. Rijetke vrste bez dovoljno fotografija ne zna; za njih koristi ključ. <a href="#" onclick="zasluge();return false">Zasluge</a></p>';
   $("#lmOut").innerHTML=h;
 }
 /* anonimno: slažu li se fotografije oko najvjerojatnije vrste i koja odskače (bez vrste, bez slike) */
