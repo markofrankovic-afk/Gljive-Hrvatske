@@ -3060,7 +3060,7 @@ function renderLocal(){
   const unsure=DEC?(DEC.u||!best||DEC.id!==best.s.id):(!best||LR.maxp<0.4||best.rel<0.35||(second&&second.rel>=0.6*best.rel)||!!pairRisk());
   /* rod umjesto vrste: kad vodeće vrste dijele rod, a nijedna nije jasno ispred */
   let rodTxt="";
-  if(unsure&&best){const g=genusOf(best.s.lat),same=top.filter(c=>genusOf(c.s.lat)===g);const gm=same.reduce((a,c)=>a+c.rel,0);
+  if(unsure&&best&&!pairRisk()){const g=genusOf(best.s.lat),same=top.filter(c=>genusOf(c.s.lat)===g);const gm=same.reduce((a,c)=>a+c.rel,0);
     if(same.length>=2&&gm>=0.45){const G=best.s.lat.split(" ")[0];rodTxt=(ROD_HR[g]?ROD_HR[g]+" (<span class=\"lat\">"+esc(G)+"</span>)":"rod <span class=\"lat\">"+esc(G)+"</span>")}}
   let h="";
   const qs=pickQuestions();
