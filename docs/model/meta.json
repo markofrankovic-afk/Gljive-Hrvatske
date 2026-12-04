@@ -1,5 +1,5 @@
 {
- "model": "gh-tf_efficientnetv2_b3.in21k_ft_in1k-v9",
+ "model": "gh-tf_efficientnetv2_b3.in21k_ft_in1k-v10",
  "input_size": [
   3,
   288,
@@ -18,12 +18,12 @@
  "crop_pct": 1.0,
  "interpolation": "bicubic",
  "num_classes": 632,
- "verzija": 9,
+ "verzija": 10,
  "vlastiti": true,
  "licencija": "Vlastiti model Gljiva Hrvatske. Osnova: timm tf_efficientnetv2_b3.in21k_ft_in1k (Apache 2.0). Fotografije: iNaturalist i Wikimedia Commons, CC0, javno dobro i CC BY (autori u zasluge.csv).",
- "top1_provjera": 0.836,
- "opasne_provjera": 150,
- "top3_provjera": 0.933,
+ "top1_provjera": 0.8359,
+ "opasne_provjera": 151,
+ "top3_provjera": 0.9332,
  "kal_T": 0.8,
  "ostalo": "Ostale gljive",
  "parts": [
