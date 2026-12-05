@@ -1,0 +1,13 @@
+[    0s] arhiva: 40 dana
+[    0s] preuzimam prognozu 2026-12-05
+[    5s]     20261205 iz google 5s
+[    6s] prognoza 2026-12-05 6s
+[    6s] dopunjavam 0 dana
+[    6s] visine…
+[   12s] maska…
+[   13s] ocjene…
+[   13s] gotovo: 2597 polja, prošlih dana iz arhive 21/21, 12s, 419 kB
+[   13s]   vrganji    danas max   0  sr   0.0
+[   13s]   lisicarke  danas max   0  sr   0.0
+[   13s]   suncanice  danas max   0  sr   0.0
+[   13s]   smrcci     danas max   0  sr   0.0
