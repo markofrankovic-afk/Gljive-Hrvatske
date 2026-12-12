@@ -1,0 +1,19 @@
+[    0s] arhiva: 40 dana
+[    0s] preuzimam prognozu 2026-12-12
+[    0s]     20261212 google ne ide: google: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://storage.googleapis.com/ecmwf-open-data/20261212/00z/ifs/0p25/ope
+[    1s]     20261212 azure ne ide: azure: ['requests.exceptions.HTTPError: 404 Client Error: The specified blob does not exist. for url: https://ai4edataeuwest.blob.core.windows.net/ecm
+[    3s]     20261212 ecmwf ne ide: ecmwf: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://data.ecmwf.int/forecasts/20261212/00z/ifs/0p25/oper/2026121200000
+[  124s]     20261212 aws ne ide: aws: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/20261212/00z/ifs/0p25
+[  124s] prognoza 2026-12-12 nije dostupna: google: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://storage.googleapis.com/ecmwf-open-data/20261212/00z/ifs/0p25/ope; azure: ['requests.exceptions.HTTPError: 404 Client Error: The specified blob does not exist. for url: https://ai4edataeuwest.blob.core.windows.net/ecm; ecmwf: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://data.ecmwf.int/forecasts/20261212/00z/ifs/0p25/oper/2026121200000; aws: ['requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/20261212/00z/ifs/0p25
+[  124s] preuzimam prognozu 2026-12-11
+[  142s]     20261211 iz google 18s
+[  143s] prognoza 2026-12-11 143s
+[  143s] dopunjavam 0 dana
+[  143s] visine…
+[  171s] maska…
+[  171s] ocjene…
+[  171s] gotovo: 2597 polja, prošlih dana iz arhive 21/21, 171s, 419 kB
+[  171s]   vrganji    danas max   0  sr   0.0
+[  171s]   lisicarke  danas max   0  sr   0.0
+[  171s]   suncanice  danas max   0  sr   0.0
+[  171s]   smrcci     danas max   0  sr   0.0
