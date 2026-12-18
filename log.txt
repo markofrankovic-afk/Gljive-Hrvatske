@@ -1,0 +1,13 @@
+[    0s] arhiva: 40 dana
+[    0s] preuzimam prognozu 2026-12-18
+[    4s]     20261218 iz google 4s
+[    5s] prognoza 2026-12-18 5s
+[    5s] dopunjavam 0 dana
+[    5s] visine…
+[   10s] maska…
+[   11s] ocjene…
+[   11s] gotovo: 2597 polja, prošlih dana iz arhive 21/21, 11s, 419 kB
+[   11s]   vrganji    danas max   0  sr   0.0
+[   11s]   lisicarke  danas max   0  sr   0.0
+[   11s]   suncanice  danas max   0  sr   0.0
+[   11s]   smrcci     danas max   0  sr   0.0
