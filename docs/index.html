@@ -311,7 +311,7 @@ form.log .full{grid-column:1/-1}
     <div id="weekWarn"></div>
     <div class="fieldbar small" id="fieldBar"></div>
     <div class="fieldbar" id="carBar" style="align-items:center"></div>
-    <div id="offlineBar" class="note" hidden>Bez interneta: atlas, ključ, vodič, recepti i dnevnik rade normalno. Fotografije i analiza slike čekaju vezu.</div>
+    <div id="offlineBar" class="note" hidden>Bez interneta: atlas, ključ, vodič, recepti i dnevnik rade normalno. Prepoznavanje radi ako je model već preuzet; nove fotografije u atlasu čekaju vezu.</div>
     <div class="season" id="seasonIdx"><p class="small">Učitavam indeks sezone…</p></div>
     <div class="season">
       <div class="season-head"><span class="eyebrow">Sezona</span><span class="small" id="seasonLbl"></span></div>
@@ -1576,6 +1576,8 @@ const byId=Object.fromEntries(S.map(s=>[s.id,s]));
 const NOW=new Date().getMonth()+1;
 
 /* ---------- storage helpers ---------- */
+/* datum po satu na mobitelu (toISOString je po UTC-u, pa je iza ponoći davao jučerašnji dan) */
+function dayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
@@ -1698,7 +1700,9 @@ function openSheet(id){
   $("#scrim").hidden=false;$("#sheet").hidden=false;$("#sheet").scrollTop=0;$("#closeSheet").focus();
   if(window.onSheetOpen)window.onSheetOpen(s);
 }
-function closeSheet(){$("#sheet").hidden=true;$("#scrim").hidden=true;if(lastFocus)try{lastFocus.focus()}catch(e){}}
+let ACCEPTED=false;
+function mustAccept(){return !ACCEPTED&&!store.get("gh-accept",null)&&!!$("#sheet #acceptBtn")}
+function closeSheet(){if(mustAccept())return;$("#sheet").hidden=true;$("#scrim").hidden=true;if(lastFocus)try{lastFocus.focus()}catch(e){}}
 $("#scrim").addEventListener("click",closeSheet);
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="closeSheet")closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden)closeSheet()});
@@ -1735,6 +1739,7 @@ function renderThumbs(){
   $("#dropHint").textContent=n?("Dodano "+n+" od 3. "+(n<3?"Što više koraka, to točnije prepoznavanje.":"")):"";
   $("#analyze").disabled=!(photos.length&&sample&&imgOK);
   photoWarnings();
+  if(window.lmPhotosChanged)window.lmPhotosChanged();
   if(window.onPhotosChange)window.onPhotosChange();
 }
 /* provjera fotografije: tamna ili mutna (na umanjenoj slici, ništa se ne šalje) */
@@ -1892,13 +1897,19 @@ let log=store.get("gh-log",[]);
 function fillLogSelects(){
   $("#lSp").innerHTML='<option value="">Nepoznata / neodređena</option>'+S.slice().sort((a,b)=>a.hr.localeCompare(b.hr,"hr")).map(s=>'<option value="'+s.id+'">'+esc(s.hr)+' ('+esc(s.lat)+')</option>').join("");
   $("#lReg").innerHTML='<option value="">—</option>'+Object.entries(REG).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("");
-  $("#lDate").value=new Date().toISOString().slice(0,10);
+  $("#lDate").value=dayStr();
 }
 function shrink(file){return new Promise(res=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,240/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.7))};img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u})}
-function qtyKg(q){if(!q)return 0;const t=String(q).toLowerCase().replace(",",".");const n=parseFloat(t.replace(/[^0-9.]/g," ").trim().split(/\s+/)[0]);if(isNaN(n))return 0;return /\bdag|dkg/.test(t)?n/100:/\bg\b|grama|\dg\b/.test(t)&&!/kg/.test(t)?n/1000:n}
+function qtyKg(q){if(!q)return 0;
+  const t=String(q).toLowerCase().replace(/(\d)\s+(?=\d{3}(?!\d))/g,"$1").replace(/(\d),(\d)/g,"$1.$2");
+  const m=t.match(/(\d+(?:\.\d+)?)\s*(kg|kil\w*|dag|dkg|deka\w*|grama?|gr|g)(?![a-zčćžšđ])/);
+  if(m){const n=parseFloat(m[1]);return /^k/.test(m[2])?n:/^d/.test(m[2])?n/100:n/1000}
+  if(/\bpola\s+k(g|il)/.test(t))return .5;
+  if(/\d\s*[a-zčćžšđ]/.test(t))return 0; /* npr. 3 kom, 2 košare: nije težina */
+  const n=parseFloat(t);return isNaN(n)?0:n}
 function renderLog(){
   if(window.onLogChange)window.onLogChange(log);
-  {const td=new Date().toISOString().slice(0,10),kg=log.filter(x=>x.date===td).reduce((a,x)=>a+qtyKg(x.qty),0),b=$("#kgToday");
+  {const td=dayStr(),kg=log.filter(x=>x.date===td).reduce((a,x)=>a+qtyKg(x.qty),0),b=$("#kgToday");
    if(b){if(kg>0){const pct=Math.min(100,kg/3*100);b.innerHTML='<div style="display:flex;justify-content:space-between"><strong>Danas ubrano: '+kg.toFixed(2).replace(".",",").replace(/,?0+$/,"")+' kg</strong><span class="small">dopušteno 3 kg dnevno</span></div><div class="sbar" style="height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:'+(kg>3?"var(--bad)":kg>2.5?"var(--warn)":"var(--ok)")+'"></i></div>'+(kg>3?'<p class="small" style="color:var(--bad)">Prešao si dnevnu granicu od 3 kg.</p>':'');b.hidden=false}else b.hidden=true}}
   if(!log.length){$("#logList").innerHTML='<div class="empty">Još nema zapisa. Spremi prvi nalaz obrascem iznad.</div>';return}
   $("#logList").innerHTML=log.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{const s=byId[e.sp];return '<div class="entry">'+(e.img?'<img src="'+e.img+'" alt="">':(s?art(s).replace('class="art"','class="ph"'):'<div class="ph"></div>'))+'<div style="min-width:0;display:flex;flex-direction:column;gap:2px"><strong>'+esc(s?s.hr:"Neodređena gljiva")+'</strong><span class="small">'+esc(e.date.split("-").reverse().join("."))+(e.reg?' · '+esc(REG[e.reg]):'')+(e.qty?' · '+esc(e.qty):'')+'</span>'+(e.place?'<span>'+esc(e.place)+'</span>':'')+(e.note?'<span class="small">'+esc(e.note)+'</span>':'')+(e.met?'<span class="small">🌧 '+esc(e.met)+'</span>':'')+(e.lat?'<button type="button" class="chip" style="align-self:flex-start;padding:2px 10px" data-nav="'+e.id+'">🧭 Vodi me do ovog mjesta</button>':'')+'</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><button class="btn small" type="button" data-share="'+e.id+'">Podijeli</button><button class="del" data-del="'+e.id+'">Obriši</button></div></div>'}).join("");
@@ -2391,7 +2402,7 @@ function firstRun(){
    '<li><strong>Kod sumnje na trovanje odmah zovi 112</strong><br><span class="small">ili Centar za kontrolu otrovanja (01 2348 342). U aplikaciji je gumb SOS.</span></li>'+
    '<li><strong>Aplikaciju koristiš na vlastitu odgovornost.</strong><br><span class="small">Autor ne odgovara za štetu nastalu branjem ili jedenjem gljiva.</span></li></ul>'+
    '<button type="button" class="btn" id="acceptBtn">Razumijem i prihvaćam</button></div>';
-  $("#acceptBtn").addEventListener("click",()=>{store.set("gh-accept",new Date().toISOString());closeSheet();setTimeout(()=>whatsNew(),300)});
+  $("#acceptBtn").addEventListener("click",()=>{ACCEPTED=true;store.set("gh-accept",new Date().toISOString());store.set("gh-seen-ver",WHATSNEW_VER);closeSheet();setTimeout(()=>whatsNew(),300)});
   setTimeout(()=>$("#acceptBtn").focus(),50);
   return true;
 }
@@ -2407,7 +2418,7 @@ function zasluge(){
   lastFocus=document.activeElement;Q=null;$("#scrim").hidden=false;$("#sheet").hidden=false;
   const base=(typeof LMCFG!=="undefined"&&LMCFG.base)||"model/";
   $("#sheet").innerHTML='<div class="sheet-bar"><span class="eyebrow">Gljive Hrvatske</span><span class="grab"></span><button class="close" id="closeSheet" aria-label="Zatvori">×</button></div><div class="d-sec" style="border-top:0"><h2 id="dName">Zasluge</h2>'+
-   '<p><strong>Prepoznavanje sa slike.</strong> Vlastiti model Gljiva Hrvatske, izgrađen na osnovnom modelu EfficientNet-B2 iz biblioteke timm (Ross Wightman, licenca Apache 2.0).</p>'+
+   '<p><strong>Prepoznavanje sa slike.</strong> Vlastiti model Gljiva Hrvatske, izgrađen na osnovnom modelu EfficientNetV2-B3 iz biblioteke timm (Ross Wightman, licenca Apache 2.0).</p>'+
    '<p id="zasBroj">Model je učio na fotografijama koje su autori objavili na iNaturalistu i Wikimedia Commonsu pod slobodnim licencama CC0 i CC BY ili kao javno dobro. Hvala svima.</p>'+
    '<p><strong>Fotografije u atlasu.</strong> Autor i licenca navedeni su ispod svake fotografije.</p>'+
    '<details><summary>Autori fotografija za učenje modela</summary><p class="small" id="zasAut">Učitavam popis…</p></details></div>';
@@ -2419,7 +2430,7 @@ function zasluge(){
 }
 setTimeout(()=>{if($("#sheet").hidden)whatsNew(false)},1200);
 /* ================= Samo u mobilnoj verziji (PWA) ================= */
-const APP_VERSION="v3.6.7";
+const APP_VERSION="v3.6.8";
 
 /* ---------- 1. Indeks sezone po regijama (Open-Meteo, bez ključa) ---------- */
 /* Mjerne točke: [ključ regije, naziv, lat, lon]; regija može imati više točaka */
@@ -2594,9 +2605,12 @@ function getGPS(){
 function nearestRegion(lat,lon){let best=null,bd=1e9;for(const[k,[a,b]]of Object.entries(REG_LL)){const d=(a-lat)**2+((b-lon)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;best=k}}return best}
 
 /* ---------- 4. Sigurnosna kopija dnevnika ---------- */
-function exportLog(){
-  const blob=new Blob([JSON.stringify({app:"gljive-hrvatske",v:1,izvezeno:new Date().toISOString(),log,mjesta:store.get("gh-places",[])||[]},null,1)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="dnevnik-gljive-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+async function exportLog(){
+  const msg=$("#bkMsg"),name="dnevnik-gljive-"+dayStr()+".json",mime="application/json";
+  const blob=new Blob([JSON.stringify({app:"gljive-hrvatske",v:1,izvezeno:new Date().toISOString(),log,mjesta:store.get("gh-places",[])||[]},null,1)],{type:mime});
+  if(window.GH_SAVE_BACKUP){msg.textContent="Pripremam kopiju…";msg.textContent=await window.GH_SAVE_BACKUP(blob,name,mime);return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  msg.textContent="Kopija je preuzeta: "+name;
 }
 function importLog(file){
   const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);const add=(d.log||[]).filter(e=>e&&e.id&&!log.some(x=>x.id===e.id));log=log.concat(add);store.set("gh-log",log);renderLog();const pl=store.get("gh-places",[])||[];const ap=(d.mjesta||[]).filter(x=>x&&x.id&&x.lat&&!pl.some(y=>y.id===x.id));store.set("gh-places",pl.concat(ap));$("#bkMsg").textContent="Uvezeno zapisa: "+add.length+(ap.length?", mjesta: "+ap.length:"")}catch(e){$("#bkMsg").textContent="Datoteka nije ispravna sigurnosna kopija."}};fr.readAsText(file);
@@ -2701,7 +2715,7 @@ document.addEventListener("click",e=>{
 
 const LMCFG={base:"model/",ortScript:"vendor/ort/ort.wasm.min.js",mjsBase:"vendor/ort/",wasm:"vendor/ort/ort-wasm-simd-threaded.wasm",server:true};
 /* ================= Prepoznavanje na uređaju (besplatno, radi bez interneta) =================
-   Model: vlastiti model Gljiva Hrvatske (EfficientNet-B2, 631 vrsta iz atlasa), učen na fotografijama
+   Model: vlastiti model Gljiva Hrvatske (EfficientNetV2-B3, 631 vrsta iz atlasa), učen na fotografijama
    s iNaturalista i Wikimedia Commonsa pod licencama CC0, CC BY i javno dobro; bilježnica za treniranje: trening/GljiveHrvatske_model.ipynb.
    Datoteke: model/model.onnx, model/labels.json (indeks -> latinski naziv), model/meta.json (ulaz i normalizacija). */
 
@@ -2762,6 +2776,17 @@ async function fetchWithProgress(url,onp){
   const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
 }
 function lmStatus(t){$("#lmStatus").textContent=t}
+/* pokreće lm-worker.js; vraća null ako uređaj ne podržava rad u pozadini */
+function lmWorker(){return new Promise(res=>{
+  let w,n=0,ok=false;const wait={};const end=()=>{if(!ok){ok=true;try{w&&w.terminate()}catch(e){}res(null)}};
+  try{w=new Worker("lm-worker.js")}catch(e){return res(null)}
+  const ask=(m,tr)=>new Promise((r,j)=>{const id=++n;wait[id]=[r,j];w.postMessage(Object.assign({id},m),tr||[])});
+  w.onmessage=e=>{const d=e.data,p=wait[d.id];if(!p)return;delete wait[d.id];d.err?p[1](new Error(d.err)):p[0](d.out)};
+  w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();const m=new Error("worker");for(const k in wait){wait[k][1](m);delete wait[k]}if(ok){LM.session=null;LM.loading=null}end()};
+  const abs=u=>new URL(u,location.href).href;
+  setTimeout(end,20000);
+  ask({t:"init",ort:abs(LMCFG.ortScript),base:abs(LMCFG.mjsBase),wasm:LMCFG.wasm?abs(LMCFG.wasm):""}).then(()=>{if(!ok){ok=true;res({ask})}},end);
+})}
 async function ensureModel(){
   if(LM.session)return LM;
   if(LM.loading)return LM.loading;
@@ -2771,10 +2796,13 @@ async function ensureModel(){
     try{[meta,labels]=await Promise.all([fetch(LMCFG.base+"meta.json").then(r=>{if(!r.ok)throw 0;return r.json()}),fetch(LMCFG.base+"labels.json").then(r=>{if(!r.ok)throw 0;return r.json()})])}
     catch(e){throw{code:"no_model"}}
     try{
+      LM.worker=await lmWorker();
+      if(!LM.worker){
       if(!window.ort)await loadScript(LMCFG.ortScript);
       ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
       ort.env.wasm.wasmPaths=new URL(LMCFG.mjsBase,location.href).href;
       if(LMCFG.wasm){const wr=await fetch(LMCFG.wasm);if(!wr.ok)throw new Error("wasm");ort.env.wasm.wasmBinary=new Uint8Array(await wr.arrayBuffer())}
+      }
     }catch(e){throw{code:"engine",message:String(e&&e.message||e)}}
     const parts=meta.parts||["model.onnx"],sizes=meta.part_sizes||[],total=sizes.reduce((a,b)=>a+b,0);
     const v="?v="+encodeURIComponent((meta.model||"")+"-"+(meta.verzija||""));
@@ -2786,7 +2814,11 @@ async function ensureModel(){
     if(meta.encoding==="base64"){for(let i=0;i<chunks.length;i++){const t=new TextDecoder().decode(chunks[i]).trim(),bin=atob(t),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);chunks[i]=u}}
     let buf=chunks[0];if(chunks.length>1){const n=chunks.reduce((a,c)=>a+c.length,0);buf=new Uint8Array(n);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}}
     lmStatus("Pokrećem model…");
-    try{LM.session=await ort.InferenceSession.create(buf,{executionProviders:["wasm"],graphOptimizationLevel:"all"})}
+    try{
+      if(LM.worker){const w=LM.worker;await w.ask({t:"model",buf:buf.buffer},[buf.buffer]);LM.session={go:x=>w.ask({t:"run",data:x.data,dims:x.dims},[x.data.buffer])}}
+      else{const s=await ort.InferenceSession.create(buf,{executionProviders:["wasm"],graphOptimizationLevel:"all"});
+        LM.session={go:async x=>(await s.run({[s.inputNames[0]]:new ort.Tensor("float32",x.data,x.dims)}))[s.outputNames[0]].data}}
+    }
     catch(e){throw{code:"engine",message:String(e&&e.message||e)}}
     LM.meta=meta;LM.labels=labels;lmStatus("Model je spreman.");
     store.set("gh-model-ok",meta.model||true);
@@ -2808,7 +2840,7 @@ function viewTensor(img,meta,view){
   else{const R=Math.round(S/(meta.crop_pct||0.875))*z,k=R/Math.min(img.width,img.height),w=Math.round(img.width*k),h=Math.round(img.height*k);g.drawImage(img,(S-w)/2,(S-h)/2,w,h)}
   const d=g.getImageData(0,0,S,S).data,n=S*S,arr=new Float32Array(3*n),m=meta.mean,sd=meta.std;
   for(let i=0;i<n;i++){arr[i]=(d[i*4]/255-m[0])/sd[0];arr[n+i]=(d[i*4+1]/255-m[1])/sd[1];arr[2*n+i]=(d[i*4+2]/255-m[2])/sd[2]}
-  return new ort.Tensor("float32",arr,[1,3,S,S]);
+  return {data:arr,dims:[1,3,S,S]};
 }
 async function imageTensor(file,meta){return viewTensor(await loadImg(file),meta,{})}
 function softmax(a){let mx=-Infinity;for(const v of a)if(v>mx)mx=v;let s=0;const o=new Float32Array(a.length);for(let i=0;i<a.length;i++){o[i]=Math.exp(a[i]-mx);s+=o[i]}for(let i=0;i<o.length;i++)o[i]/=s;return o}
@@ -2818,13 +2850,13 @@ async function classify(files){
   const{session,meta,labels}=await ensureModel();
   /* svaka fotografija: prosjek pogleda; više fotografija: množenje (geometrijska sredina), jer na nalazima
      s dvije fotografije daje 2 boda veću točnost od prosjeka uz jednak broj sigurnih grešaka (studeni 2026.) */
-  let lg=null;const views=lmViews();window.LM_TOP=[];
+  let lg=null,step=0;const views=lmViews();window.LM_TOP=[];
   for(const f of files){
     const img=await loadImg(f);let one=null;
     for(const v of views){
-      const out=await session.run({[session.inputNames[0]]:viewTensor(img,meta,v)});
-      const T=meta.temperature||1,raw=out[session.outputNames[0]].data,p=softmax(T===1?raw:raw.map(v=>v/T));
+      const raw=await session.go(viewTensor(img,meta,v)),T=meta.temperature||1,p=softmax(T===1?raw:raw.map(v=>v/T));
       if(!one)one=new Float64Array(p.length);for(let i=0;i<p.length;i++)one[i]+=p[i]/views.length;
+      lmStatus("Prepoznajem: "+Math.round(++step/(files.length*views.length)*100)+" %");
     }
     {let bi=0;for(let i=1;i<one.length;i++)if(one[i]>one[bi])bi=i;window.LM_TOP.push(bi)}
     if(!lg)lg=new Float64Array(one.length);for(let i=0;i<one.length;i++)lg[i]+=Math.log(one[i]+1e-9)/files.length;
@@ -3107,11 +3139,19 @@ function agreeEv(t,si){
   for(let k=0;k<3;k++){const o=t.filter((_,j)=>j!==k);if(o[0]===o[1])return "slaganje-2od3-odskace-"+(nm[si[k]]||"?")}
   return "slaganje-nijedna";
 }
+/* rezultat se briše čim se fotografije promijene, da uz novu gljivu nikad ne stoji stara procjena */
+let LM_UID=0,LM_SIG="",LM_RUN=0;
+function lmSig(){return slots.map(s=>s?(s.uid=s.uid||++LM_UID):0).join("-")}
+function lmClear(){LR=null;$("#lmOut").innerHTML=""}
+window.lmPhotosChanged=function(){const s=lmSig();if(s===LM_SIG)return;LM_SIG=s;lmClear();if(!LM_RUN)lmStatus("")};
 async function runLocal(){
-  if(!photos.length){lmStatus("Prvo dodaj barem jednu fotografiju.");return}
-  const btn=$("#lmRun");btn.disabled=true;
+  if(!photos.length){lmClear();lmStatus("Prvo dodaj barem jednu fotografiju.");return}
+  if(LM_RUN)return;
+  const btn=$("#lmRun"),sig=lmSig();LM_RUN=1;btn.disabled=true;lmClear();lmStatus("Prepoznajem…");
   try{
     const preds=await classify(photos.map(p=>p.file));
+    if(sig!==lmSig()){if(window.lmRefund)window.lmRefund();lmStatus("Fotografije su promijenjene. Pokreni prepoznavanje ponovno.");return}
+    if(window.lmKeep)window.lmKeep();
     const seen=preds.reduce((a,r)=>a+r.p,0);
     const mk=pp=>Object.assign(buildCandidates(pp),{qa:{},maxp:pp[0]?pp[0].p:0,restMass:Math.max(0,1-pp.reduce((a,r)=>a+r.p,0)),nfoto:Math.min(3,photos.length),ev:false});
     LR=mk(preds.cal||preds);if(preds.cal)LR.dec=mk(preds);
@@ -3120,9 +3160,9 @@ async function runLocal(){
     lmStatus("Gotovo. Rezultat ovisi o kvaliteti fotografije.");
     renderLocal();
   }catch(e){
-    const code=e&&e.code;
+    const code=e&&e.code;lmClear();if(window.lmRefund)window.lmRefund();
     lmStatus(code==="no_model"?"Model još nije postavljen. Vidi alati/pripremi_model.py u uputama.":code==="engine"?"Ovaj preglednik ne dopušta pokretanje modela. Pokušaj u Chromeu ili instaliraj aplikaciju.":code==="image_rejected"?"Fotografija se ne može pročitati. Pokušaj s JPEG slikom.":"Prepoznavanje nije uspjelo: "+(e&&e.message||"nepoznata greška"));
-  }finally{btn.disabled=false}
+  }finally{LM_RUN=0;btn.disabled=false}
 }
 function initLocal(){
   $("#lmRun").addEventListener("click",runLocal);
