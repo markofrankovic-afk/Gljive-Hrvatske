@@ -1,0 +1,13 @@
+[    0s] arhiva: 40 dana
+[    0s] preuzimam prognozu 2027-01-01
+[   13s]     20270101 iz google 13s
+[   14s] prognoza 2027-01-01 14s
+[   14s] dopunjavam 0 dana
+[   14s] visine…
+[   32s] maska…
+[   32s] ocjene…
+[   32s] gotovo: 2597 polja, prošlih dana iz arhive 21/21, 32s, 419 kB
+[   32s]   vrganji    danas max   0  sr   0.0
+[   32s]   lisicarke  danas max   0  sr   0.0
+[   32s]   suncanice  danas max   0  sr   0.0
+[   32s]   smrcci     danas max   0  sr   0.0
